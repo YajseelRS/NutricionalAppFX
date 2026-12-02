@@ -9,6 +9,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -24,6 +25,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import nutricionalappfx.dominio.PacienteDM;
+import nutricionalappfx.dominio.contrato.IComunicacion;
 import nutricionalappfx.dominio.pojo.OperacionResultado;
 import nutricionalappfx.dominio.pojo.Paciente;
 import nutricionalappfx.modelo.dao.PacienteDAO;
@@ -34,6 +36,7 @@ public class FXMLAdminPacienteController implements Initializable {
     private int idNutriologo;
     private ObservableList<Paciente> pacientes;
     private PacienteDM pacienteDM;
+    private IComunicacion observador;
 
     @FXML
     private TextField tfBuscarPaciente;
@@ -55,8 +58,6 @@ public class FXMLAdminPacienteController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         pacienteDM = new PacienteDM(new PacienteDAO());
-        configurarColumnasTabla();
-        cargarInformacionTabla();
     }
 
     private void configurarColumnasTabla() {
@@ -73,20 +74,24 @@ public class FXMLAdminPacienteController implements Initializable {
             pacientes = FXCollections.observableArrayList();
             List<Paciente> pacientesBD = pacienteDM.obtenerPacientesNutriologo(idNutriologo);
             pacientes.addAll(pacientesBD);
-            tvPacientes.setItems(pacientes);
+            configurarBusqueda();
         } catch (RuntimeException e){
-            Utilidades.mostrarAlertaSimple("Error", e.getMessage(), Alert.AlertType.ERROR);
-            cerrarVentana();
+            Utilidades.mostrarAlertaSimple("ERROR", e.getMessage(), Alert.AlertType.ERROR);
+            Platform.runLater(this::cerrarVentana);
         }
     }
 
-    public void recibirInformacion(int idNutriologo) {
+    public void recibirInformacion(int idNutriologo, IComunicacion observador) {
         this.idNutriologo = idNutriologo;
-        cargarPacientes();
+        this.observador = observador;
+        configurarColumnasTabla();
+        cargarInformacionTabla();
     }
     
     private void cerrarVentana(){
-        ((Stage) tvPacientes.getScene().getWindow()).close();
+        if (tvPacientes.getScene() != null) {
+            ((Stage) tvPacientes.getScene().getWindow()).close();
+        }
     }
 
     private void cargarPacientes() {
@@ -117,9 +122,14 @@ public class FXMLAdminPacienteController implements Initializable {
         tvPacientes.setItems(ordenados);
     }
 
+    
     @FXML
     private void hableBtnRegresar(ActionEvent event) {
-        ((Stage) tvPacientes.getScene().getWindow()).close();
+        String cadenaBusqueda = tfBuscarPaciente.getText();
+        cerrarVentana();
+        if (observador != null) {
+            observador.obtenerResultadoObservado(cadenaBusqueda);
+        }
     }
 
     @FXML

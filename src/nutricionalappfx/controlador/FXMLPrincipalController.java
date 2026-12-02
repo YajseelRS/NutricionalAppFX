@@ -14,11 +14,12 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import nutricionalappfx.dominio.contrato.IComunicacion;
 import nutricionalappfx.dominio.pojo.Colaborador;
 import nutricionalappfx.utilidades.Sesion;
 import nutricionalappfx.utilidades.Utilidades;
 
-public class FXMLPrincipalController implements Initializable {
+public class FXMLPrincipalController implements Initializable, IComunicacion {
 
     private static final int ROL_ADMINISTRADOR = 1;
     private static final int ROL_NUTRIOLOGO = 2;
@@ -89,7 +90,7 @@ public class FXMLPrincipalController implements Initializable {
                     getClass().getResource("/nutricionalappfx/vista/FXMLAdminPaciente.fxml"));
             Parent vista = loader.load();
             FXMLAdminPacienteController controlador = loader.getController();
-            controlador.recibirInformacion(colaborador.getIdColaborador());
+            controlador.recibirInformacion(colaborador.getIdColaborador(), this);
             escenario.setScene(new Scene(vista));
             escenario.setTitle("Administrador de pacientes");
             escenario.initModality(Modality.APPLICATION_MODAL);
@@ -119,5 +120,12 @@ public class FXMLPrincipalController implements Initializable {
     private void hableBtnCerrarSesion(ActionEvent event) {
         Sesion.cerrar();
         irA("/nutricionalappfx/vista/FXMLAutenticacion.fxml", "Iniciar sesión");
+    }
+    
+    @Override
+    public void obtenerResultadoObservado(String valor){
+        Utilidades.mostrarAlertaSimple("Valor obtenido",
+                "El valor obtenido de la búsqueda de la pantalla anterior es: " + valor,
+                Alert.AlertType.INFORMATION);
     }
 }
